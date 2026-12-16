@@ -133,13 +133,32 @@ private:
         options.launchAsync();
     }
     void loadSoundfont() {
+        if (soundfontChooser != nullptr) return;
         if (retiredSynth.load(std::memory_order_acquire) != nullptr) {
             soundfontStatus.setText("Espera a que termine de reemplazarse el SoundFont actual", juce::dontSendNotification);
             return;
         }
-        juce::FileChooser chooser("Selecciona un SoundFont", juce::File{}, "*.sf2");
-        if (!chooser.browseForFileToOpen()) return;
-        const auto file = chooser.getResult();
+        soundfontButton.setEnabled(false);
+        soundfontStatus.setText("Selecciona el archivo SoundFont...", juce::dontSendNotification);
+        soundfontChooser = std::make_unique<juce::FileChooser>("Selecciona un SoundFont", juce::File{}, "*.sf2");
+        juce::Component::SafePointer<VarrangerPC> safeThis(this);
+        soundfontChooser->launchAsync(juce::FileBrowserComponent::openMode | juce::FileBrowserComponent::canSelectFiles,
+            [safeThis](const juce::FileChooser& chooser) {
+                if (safeThis == nullptr) return;
+                safeThis->loadSoundfontFile(chooser.getResult());
+                juce::MessageManager::callAsync([safeThis] {
+                    if (safeThis != nullptr) {
+                        safeThis->soundfontChooser.reset();
+                        safeThis->soundfontButton.setEnabled(true);
+                    }
+                });
+            });
+    }
+    void loadSoundfontFile(const juce::File& file) {
+        if (file == juce::File{}) {
+            soundfontStatus.setText("Carga de SoundFont cancelada", juce::dontSendNotification);
+            return;
+        }
         juce::FileInputStream stream(file);
         if (!stream.openedOk() || stream.getTotalLength() <= 0 || stream.getTotalLength() > 0x7fffffff) {
             soundfontStatus.setText("No se pudo leer el archivo SoundFont", juce::dontSendNotification);
@@ -216,6 +235,7 @@ private:
     std::atomic<tsf*> pendingSynth{nullptr}, retiredSynth{nullptr};
     tsf* activeSynth = nullptr; // owned by the audio thread after activation
     std::atomic<double> sampleRate{44100.0};
+    std::unique_ptr<juce::FileChooser> soundfontChooser;
     juce::String loadedSoundfontName;
     static constexpr int midiOffset=0;
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(VarrangerPC)
