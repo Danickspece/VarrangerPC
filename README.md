@@ -4,7 +4,7 @@ Arreglista virtual para Windows, en desarrollo. La aplicación está publicada b
 
 ## Estado actual
 
-El prototipo Python anterior verifica el WK-200 como entrada MIDI. La nueva aplicación C++/JUCE es un esqueleto de Fase 1: enumera entradas MIDI, permite conectar el teclado y genera tonos de prueba. Todavía debe compilarse y probarse en Windows con el controlador de audio elegido. No es aún un instrumento General MIDI ni reproduce SoundFonts.
+El prototipo Python anterior verifica el WK-200 como entrada MIDI. La aplicación C++/JUCE de Fase 1 enumera entradas MIDI, permite conectar el teclado, muestra notas sostenidas, permite elegir dispositivo de audio y genera tonos de prueba. Todavía debe comprobarse físicamente la salida con M-Track Solo. No es aún un instrumento General MIDI ni reproduce SoundFonts.
 
 ## Compilar en Windows
 
