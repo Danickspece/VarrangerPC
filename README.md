@@ -4,7 +4,7 @@ Arreglista virtual para Windows, en desarrollo. La aplicación está publicada b
 
 ## Estado actual
 
-El prototipo Python anterior verifica el WK-200 como entrada MIDI. La aplicación C++/JUCE de Fase 1 enumera entradas MIDI, permite conectar el teclado, muestra notas sostenidas, permite elegir dispositivo de audio y genera tonos de prueba. Todavía debe comprobarse físicamente la salida con M-Track Solo. No es aún un instrumento General MIDI ni reproduce SoundFonts.
+El prototipo Python anterior verifica el WK-200 como entrada MIDI. La aplicación C++/JUCE de Fase 1 enumera entradas MIDI, permite conectar el teclado, muestra notas sostenidas, permite elegir dispositivo de audio y generar tonos de prueba. Incluye TinySoundFont para cargar un archivo `.sf2` elegido por el usuario. La reproducción MIDI y la salida con M-Track Solo aún requieren pruebas de escucha con el equipo conectado. TinySoundFont no implementa todos los moduladores ni chorus/reverb de SoundFont 2, por lo que esta primera versión es básica, no un sintetizador GM completo certificado.
 
 ## Compilar en Windows
 
@@ -22,6 +22,7 @@ El instalador se construye mediante `.github/workflows/windows.yml` después de 
 - **JUCE 8.0.12**: módulos duales bajo AGPLv3 o licencia comercial. Este proyecto elige AGPLv3. JUCE contiene componentes con licencias propias; su inventario está en [JUCE LICENSE.md](https://github.com/juce-framework/JUCE/blob/8.0.12/LICENSE.md). En esta aplicación se usan módulos de audio, dispositivos de audio, GUI y utilidades; no se incluyen SoundFonts, VST, modelos de IA ni archivos de contenido de terceros.
 - **CMake y compilador MSVC**: herramientas de desarrollo, no se copian dentro del instalador.
 - **Inno Setup**: herramienta usada para generar el instalador en CI; no se distribuye dentro de la aplicación.
+- **TinySoundFont**: biblioteca C de un solo encabezado, licencia MIT; su código y licencia están en `ThirdParty/TinySoundFont`. Se carga el SoundFont `.sf2` que el usuario seleccione; no se distribuye ningún banco de muestras.
 
 Revisa el inventario y las licencias cuando se agregue cada dependencia o contenido. No se incluye aún ningún banco de sonidos.
 

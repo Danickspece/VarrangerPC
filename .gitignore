@@ -5,6 +5,8 @@
 
 # Installer output
 /installer/output/
+/VarrangerPC-Windows-x64/
+/VarrangerPC-Windows-x64.zip
 
 # Python prototype / tooling caches
 __pycache__/

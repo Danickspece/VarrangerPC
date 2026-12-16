@@ -6,4 +6,8 @@ Este programa usa los módulos JUCE `juce_audio_utils`, `juce_audio_devices` y `
 
 JUCE declara sus módulos dual-licensed bajo AGPLv3 y una licencia comercial. VarrangerPC elige AGPLv3. JUCE incorpora dependencias con avisos y licencias propios; consultar el archivo [LICENSE.md de JUCE 8.0.12](https://github.com/juce-framework/JUCE/blob/8.0.12/LICENSE.md) y los archivos de licencia distribuidos junto con la fuente de JUCE.
 
-No se redistribuyen actualmente archivos de JUCE separados, SoundFonts, plugins, modelos o contenido musical.
+## TinySoundFont
+
+Se integra TinySoundFont desde el commit `a3621a19c6504885cd9583e6e26c35bc954fc8ec`, bajo licencia MIT. El encabezado y el texto completo de su licencia están en `ThirdParty/TinySoundFont/`. La biblioteca declara limitaciones de compatibilidad: no implementa moduladores de SoundFont 2 ni los envíos de chorus/reverb.
+
+El usuario selecciona su propio archivo `.sf2`. No se redistribuyen bancos de muestras, plugins, modelos ni contenido musical.
