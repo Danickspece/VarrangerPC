@@ -1,0 +1,20 @@
+# CMake / JUCE build output and fetched source (JUCE is downloaded only in build)
+/build/
+/cmake-build-*/
+/JUCE/
+
+# Installer output
+/installer/output/
+
+# Python prototype / tooling caches
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+
+# IDE and operating system files
+.vs/
+.idea/
+.DS_Store
+Thumbs.db

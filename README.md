@@ -1,0 +1,30 @@
+# VarrangerPC
+
+Arreglista virtual para Windows, en desarrollo. La aplicación está publicada bajo **GNU Affero General Public License v3.0 (AGPL-3.0-only)**. Consulta [LICENSE](LICENSE).
+
+## Estado actual
+
+El prototipo Python anterior verifica el WK-200 como entrada MIDI. La nueva aplicación C++/JUCE es un esqueleto de Fase 1: enumera entradas MIDI, permite conectar el teclado y genera tonos de prueba. Todavía debe compilarse y probarse en Windows con el controlador de audio elegido. No es aún un instrumento General MIDI ni reproduce SoundFonts.
+
+## Compilar en Windows
+
+Requisitos de desarrollo: Visual Studio 2022 Build Tools con **Desktop development with C++**, CMake 3.22 o posterior y acceso a Internet para descargar JUCE 8.0.12 durante la primera configuración. JUCE queda fijado a su commit oficial `29396c22c93392d6738e021b83196283d6e4d850`; no se mantiene una copia duplicada en el proyecto.
+
+```powershell
+cmake -S . -B build -A x64
+cmake --build build --config Release
+```
+
+El instalador se construye mediante `.github/workflows/windows.yml` después de publicar el código en un repositorio GitHub y ejecutar el flujo de Windows. El ejecutable es software AGPL: si se entrega a otros, se debe proporcionar el código fuente correspondiente y cumplir los avisos y términos de AGPL.
+
+## Licencias de dependencias
+
+- **JUCE 8.0.12**: módulos duales bajo AGPLv3 o licencia comercial. Este proyecto elige AGPLv3. JUCE contiene componentes con licencias propias; su inventario está en [JUCE LICENSE.md](https://github.com/juce-framework/JUCE/blob/8.0.12/LICENSE.md). En esta aplicación se usan módulos de audio, dispositivos de audio, GUI y utilidades; no se incluyen SoundFonts, VST, modelos de IA ni archivos de contenido de terceros.
+- **CMake y compilador MSVC**: herramientas de desarrollo, no se copian dentro del instalador.
+- **Inno Setup**: herramienta usada para generar el instalador en CI; no se distribuye dentro de la aplicación.
+
+Revisa el inventario y las licencias cuando se agregue cada dependencia o contenido. No se incluye aún ningún banco de sonidos.
+
+## Flujo de trabajo
+
+La separación de stems no forma parte de este software. Las funciones planeadas y el orden de fases se irán incorporando después de que la fase activa compile y pase sus comprobaciones de aceptación.
