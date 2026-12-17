@@ -477,8 +477,8 @@ private:
             stemStatus.setText("Frecuencia o duración de audio no válida", juce::dontSendNotification);
             return;
         }
-        const int64 maxSamples = (int64)(reader->sampleRate * 300.0);
-        const int samples = (int)juce::jmin<int64>(reader->lengthInSamples, maxSamples);
+        const juce::int64 maxSamples = (juce::int64)(reader->sampleRate * 300.0);
+        const int samples = (int)juce::jmin<juce::int64>(reader->lengthInSamples, maxSamples);
         juce::AudioBuffer<float> pcm(1, samples);
         if (!reader->read(&pcm, 0, samples, 0, true, true)) {
             stemStatus.setText("No se pudo leer el audio del stem", juce::dontSendNotification);
