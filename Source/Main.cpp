@@ -16,8 +16,7 @@
 class VarrangerPC final : public juce::AudioAppComponent, private juce::MidiInputCallback, private juce::Timer {
 public:
     VarrangerPC() {
-        // Leave room for the bottom status and panic controls on ordinary laptop displays.
-        setSize(1000, 960);
+        setSize(1000, 860);
         setAudioChannels(0, 2);
         refreshMidiInputs();
         addAndMakeVisible(title); title.setText("VarrangerPC", juce::dontSendNotification); title.setFont(juce::FontOptions(32.0f, juce::Font::bold));
@@ -40,31 +39,42 @@ public:
                 styleStatus.setText("Carga un SoundFont para escuchar el acompañamiento", juce::dontSendNotification);
                 return;
             }
+            pendingStyleSection.store(-1, std::memory_order_release);
             if (!start) styleStopPending.store(true, std::memory_order_release);
             stylePlaying.store(start, std::memory_order_release);
             styleStart.setButtonText(start ? "Detener estilo" : "Iniciar estilo");
-            styleStatus.setText(start ? juce::String("Variación ") + (styleSection.load() == 0 ? "A · " : "B · ") + meter.getText()
+            styleStatus.setText(start ? sectionDescription(styleSection.load()) + " · " + meter.getText()
                                       : "Acompañamiento detenido", juce::dontSendNotification);
         };
-        addAndMakeVisible(variation); variation.setButtonText("Variación A"); variation.onClick = [this] {
-            if (loadedStyleFormat != Varranger::YamahaStyleFormat::Unknown
-                && !loadedStyleHasMainB.load(std::memory_order_acquire)) {
-                styleStatus.setText("Este estilo no contiene Main B", juce::dontSendNotification);
-                return;
-            }
-            const int next = styleSection.load(std::memory_order_relaxed) == 0 ? 1 : 0;
-            styleSection.store(next, std::memory_order_release);
-            variation.setButtonText(next == 0 ? "Variación A" : "Variación B");
-            styleStatus.setText(juce::String(next == 0 ? "Variación A · " : "Variación B · ") + meter.getText(), juce::dontSendNotification);
-        };
+        for (int i = 0; i < variationButtons.size(); ++i) {
+            addAndMakeVisible(variationButtons[(size_t)i]);
+            variationButtons[(size_t)i].setButtonText(juce::String("Main ") + juce::String::charToString((juce::juce_wchar)('A' + i)));
+            variationButtons[(size_t)i].setClickingTogglesState(true);
+            variationButtons[(size_t)i].setRadioGroupId(1024);
+            variationButtons[(size_t)i].onClick = [this, i] { requestSection(i); };
+        }
+        variationButtons[0].setToggleState(true, juce::dontSendNotification);
+        addAndMakeVisible(fillButton); fillButton.setButtonText("Fill");
+        fillButton.onClick = [this] { requestSection(Varranger::fillA + juce::jlimit(0, 3, mainVariation.load())); };
+        addAndMakeVisible(breakButton); breakButton.setButtonText("Break");
+        breakButton.onClick = [this] { requestSection(Varranger::breakSection); };
+        for (int i = 0; i < introButtons.size(); ++i) {
+            addAndMakeVisible(introButtons[(size_t)i]);
+            introButtons[(size_t)i].setButtonText(juce::String("Intro ") + juce::String(i + 1));
+            introButtons[(size_t)i].onClick = [this, i] { startInSection(Varranger::intro1 + i); };
+        }
+        for (int i = 0; i < endingButtons.size(); ++i) {
+            addAndMakeVisible(endingButtons[(size_t)i]);
+            endingButtons[(size_t)i].setButtonText(juce::String("Ending ") + juce::String(i + 1));
+            endingButtons[(size_t)i].onClick = [this, i] { startInSection(Varranger::ending1 + i); };
+        }
         addAndMakeVisible(tempo); tempo.setRange(40.0, 240.0, 1.0); tempo.setValue(100.0);
         tempo.setTextBoxStyle(juce::Slider::TextBoxRight, false, 70, 28); tempo.setTextValueSuffix(" BPM");
         tempo.onValueChange = [this] { styleBpm.store(tempo.getValue(), std::memory_order_release); };
         addAndMakeVisible(meter); meter.addItem("3/4", 3); meter.addItem("4/4", 4); meter.setSelectedId(4);
         meter.onChange = [this] {
             styleBeatsPerBar.store(meter.getSelectedId(), std::memory_order_release);
-            styleStatus.setText(juce::String(styleSection.load() == 0 ? "Variación A · " : "Variación B · ")
-                + meter.getText(), juce::dontSendNotification);
+            styleStatus.setText(sectionDescription(styleSection.load()) + " · " + meter.getText(), juce::dontSendNotification);
         };
         addAndMakeVisible(styleMixerTitle); styleMixerTitle.setText("MEZCLADOR DE ESTILO", juce::dontSendNotification);
         for (int i = 0; i < stylePartNames.size(); ++i) {
@@ -169,13 +179,24 @@ public:
     void releaseResources() override {}
     void paint(juce::Graphics& g) override { g.fillAll(juce::Colour(0xff111827)); g.setColour(juce::Colour(0xff263449)); g.fillRoundedRectangle(getLocalBounds().reduced(24).toFloat(), 16.0f); }
     void resized() override {
-        auto r=getLocalBounds().reduced(48); title.setBounds(r.removeFromTop(54)); subtitle.setBounds(r.removeFromTop(36)); r.removeFromTop(20);
+        auto r=getLocalBounds().reduced(24); title.setBounds(r.removeFromTop(54)); subtitle.setBounds(r.removeFromTop(36)); r.removeFromTop(20);
         deviceLabel.setBounds(r.removeFromTop(28)); auto row=r.removeFromTop(42); inputs.setBounds(row.removeFromLeft(340)); scan.setBounds(row.removeFromLeft(105).reduced(4)); connect.setBounds(row.removeFromLeft(115).reduced(4)); audioSettings.setBounds(row.removeFromLeft(105).reduced(4));
         r.removeFromTop(14); auto sfRow=r.removeFromTop(38); soundfontButton.setBounds(sfRow.removeFromLeft(185)); styleFileButton.setBounds(sfRow.removeFromLeft(190));
         soundfontStatus.setBounds(sfRow.removeFromLeft(145)); styleFileStatus.setBounds(sfRow);
         r.removeFromTop(10); noteLabel.setBounds(r.removeFromTop(42)); chordStatus.setBounds(r.removeFromTop(34));
-        auto styleRow = r.removeFromTop(42); styleStart.setBounds(styleRow.removeFromLeft(150).reduced(3)); variation.setBounds(styleRow.removeFromLeft(145).reduced(3)); tempo.setBounds(styleRow.removeFromLeft(220).reduced(4)); meter.setBounds(styleRow.removeFromLeft(90).reduced(4));
-        styleStatus.setBounds(r.removeFromTop(28)); styleMixerTitle.setBounds(r.removeFromTop(26));
+        auto styleRow = r.removeFromTop(42);
+        styleStart.setBounds(styleRow.removeFromLeft(145).reduced(3));
+        tempo.setBounds(styleRow.removeFromLeft(250).reduced(4)); meter.setBounds(styleRow.removeFromLeft(90).reduced(4));
+        auto variationRow = r.removeFromTop(36);
+        for (int i = 0; i < variationButtons.size(); ++i)
+            variationButtons[(size_t)i].setBounds(variationRow.removeFromLeft(72).reduced(3));
+        fillButton.setBounds(variationRow.removeFromLeft(62).reduced(3));
+        breakButton.setBounds(variationRow.removeFromLeft(70).reduced(3));
+        for (int i = 0; i < introButtons.size(); ++i)
+            introButtons[(size_t)i].setBounds(variationRow.removeFromLeft(82).reduced(3));
+        for (int i = 0; i < endingButtons.size(); ++i)
+            endingButtons[(size_t)i].setBounds(variationRow.removeFromLeft(88).reduced(3));
+        styleStatus.setBounds(r.removeFromTop(24)); styleMixerTitle.setBounds(r.removeFromTop(26));
         auto mixer = r.removeFromTop(140);
         for (int i = 0; i < stylePartNames.size(); ++i) {
             auto col = mixer.removeFromLeft(mixer.getWidth() / (stylePartNames.size() - i));
@@ -194,9 +215,74 @@ public:
         stemExport.setBounds(stemRow.removeFromLeft(210).reduced(3));
         stemType.setBounds(stemRow.removeFromLeft(150).reduced(3));
         stemStatus.setBounds(r.removeFromTop(25));
-        audioStatus.setBounds(r.removeFromTop(30)); audioLabel.setBounds(r.removeFromTop(50)); panic.setBounds(r.removeFromTop(46).removeFromLeft(220));
+        audioStatus.setBounds(r.removeFromTop(30)); audioLabel.setBounds(r.removeFromTop(44)); panic.setBounds(r.removeFromTop(46).removeFromLeft(220));
     }
 private:
+    static juce::String sectionDescription(int section) {
+        if (section >= 0 && section <= 3) return juce::String("Main ") + juce::String::charToString((juce::juce_wchar)('A' + section));
+        if (section >= Varranger::intro1 && section <= Varranger::intro3) return juce::String("Intro ") + juce::String(section - Varranger::intro1 + 1);
+        if (section >= Varranger::ending1 && section <= Varranger::ending3) return juce::String("Ending ") + juce::String(section - Varranger::ending1 + 1);
+        if (section >= Varranger::fillA && section <= Varranger::fillD) return juce::String("Fill a Main ") + juce::String::charToString((juce::juce_wchar)('A' + section - Varranger::fillA));
+        return section == Varranger::breakSection ? "Break" : "Estilo";
+    }
+    void selectMainVariation(int variation) {
+        variation = juce::jlimit(0, 3, variation);
+        mainVariation.store(variation, std::memory_order_release);
+        for (int i = 0; i < variationButtons.size(); ++i)
+            variationButtons[(size_t)i].setToggleState(i == variation, juce::dontSendNotification);
+    }
+    bool importedStyleAllowsSection(int section) {
+        if (loadedStyleFormat == Varranger::YamahaStyleFormat::Unknown) return true;
+        if (section > 1) {
+            styleStatus.setText("Los estilos .sty solo tienen Main A/B disponibles en esta versión", juce::dontSendNotification);
+            return false;
+        }
+        if (section == 1 && !loadedStyleHasMainB.load(std::memory_order_acquire)) {
+            styleStatus.setText("Este estilo no contiene Main B", juce::dontSendNotification);
+            return false;
+        }
+        return true;
+    }
+    void requestSection(int section) {
+        if (!importedStyleAllowsSection(section)) {
+            selectMainVariation(mainVariation.load(std::memory_order_acquire));
+            return;
+        }
+        if (section >= 0 && section <= 3) selectMainVariation(section);
+        if (loadedStyleFormat != Varranger::YamahaStyleFormat::Unknown) {
+            if (stylePlaying.load(std::memory_order_acquire)) {
+                pendingStyleSection.store(section, std::memory_order_release);
+                styleStatus.setText(sectionDescription(section) + " (al próximo compás)", juce::dontSendNotification);
+            } else {
+                styleSection.store(section, std::memory_order_release);
+                styleStatus.setText(sectionDescription(section) + " · " + meter.getText(), juce::dontSendNotification);
+            }
+        } else if (stylePlaying.load(std::memory_order_acquire)) {
+            pendingStyleSection.store(section, std::memory_order_release);
+            styleStatus.setText(sectionDescription(section) + " (al próximo compás)", juce::dontSendNotification);
+        } else {
+            styleSection.store(section, std::memory_order_release);
+            styleStatus.setText(sectionDescription(section) + " · " + meter.getText(), juce::dontSendNotification);
+        }
+    }
+    void startInSection(int section) {
+        if (!importedStyleAllowsSection(section)) return;
+        if (section >= Varranger::intro1 && section <= Varranger::intro3)
+            selectMainVariation(Varranger::variationA);
+        if (loadedSoundfontName.isEmpty()) {
+            styleStatus.setText("Carga un SoundFont para escuchar el acompañamiento", juce::dontSendNotification);
+            return;
+        }
+        if (stylePlaying.load(std::memory_order_acquire)) {
+            pendingStyleSection.store(section, std::memory_order_release);
+        } else {
+            styleSection.store(section, std::memory_order_release);
+            pendingStyleSection.store(-1, std::memory_order_release);
+            stylePlaying.store(true, std::memory_order_release);
+        }
+        styleStart.setButtonText("Detener estilo");
+        styleStatus.setText(sectionDescription(section) + " · " + meter.getText(), juce::dontSendNotification);
+    }
     void refreshMidiInputs() {
         auto devices=juce::MidiInput::getAvailableDevices(); inputs.clear(juce::dontSendNotification);
         for (int i=0;i<devices.size();++i) inputs.addItem(devices[i].name, i+1);
@@ -304,6 +390,10 @@ private:
         }
         const bool hasMainB = Varranger::findYamahaStyleSection(info, "Main B", sectionStart, sectionEnd);
         loadedStyleHasMainB.store(hasMainB, std::memory_order_release);
+        importedStyleActive.store(true, std::memory_order_release);
+        selectMainVariation(Varranger::variationA);
+        styleSection.store(Varranger::variationA, std::memory_order_release);
+        pendingStyleSection.store(-1, std::memory_order_release);
         loadedStyleName = file.getFileNameWithoutExtension();
         loadedStylePath = file;
         loadedStyleFormat = info.format;
@@ -365,7 +455,7 @@ private:
         entry.setAttribute("name", songName.getText().isEmpty() ? file.getFileNameWithoutExtension() : songName.getText());
         entry.setAttribute("tempo", styleBpm.load(std::memory_order_acquire));
         entry.setAttribute("meter", styleBeatsPerBar.load(std::memory_order_acquire));
-        entry.setAttribute("variation", styleSection.load(std::memory_order_acquire));
+        entry.setAttribute("variation", mainVariation.load(std::memory_order_acquire));
         entry.setAttribute("stylePath", loadedStylePath.getFullPathName());
         entry.setAttribute("soundfontPath", loadedSoundfontPath.getFullPathName());
         auto* mix = entry.createNewChildElement("StyleMix");
@@ -409,9 +499,9 @@ private:
         tempo.setValue(xml->getDoubleAttribute("tempo", 100.0), juce::sendNotificationSync);
         const int beats = xml->getIntAttribute("meter", 4);
         meter.setSelectedId(beats == 3 ? 3 : 4, juce::sendNotificationSync);
-        const int selectedVariation = xml->getIntAttribute("variation", 0) == 1 ? 1 : 0;
+        const int selectedVariation = juce::jlimit(0, 3, xml->getIntAttribute("variation", 0));
+        selectMainVariation(selectedVariation);
         styleSection.store(selectedVariation, std::memory_order_release);
-        variation.setButtonText(selectedVariation == 0 ? "Variación A" : "Variación B");
         if (auto* mix = xml->getChildByName("StyleMix")) {
             for (auto* part = mix->getFirstChildElement(); part != nullptr; part = part->getNextElement()) {
                 const int index = part->getIntAttribute("index", -1);
@@ -564,6 +654,11 @@ private:
         panicRequested.store(true, std::memory_order_release);
     }
     void timerCallback() override {
+        const bool playing = stylePlaying.load(std::memory_order_acquire);
+        const auto transportText = playing ? juce::String("Detener estilo") : juce::String("Iniciar estilo");
+        if (styleStart.getButtonText() != transportText) styleStart.setButtonText(transportText);
+        if (endingCompleted.exchange(false, std::memory_order_acq_rel))
+            styleStatus.setText("Ending completado · acompañamiento detenido", juce::dontSendNotification);
         juce::String activeNotes;
         std::vector<int> heldNotes;
         for (int n = 0; n < 128; ++n) {
@@ -613,6 +708,7 @@ private:
             styleSamplesUntilTick = 0;
             styleTickInBar = 0;
             styleCursorTick = 0;
+            prepareSectionExit(styleSection.load(std::memory_order_acquire));
             styleWasPlaying = true;
         }
         styleSamplesUntilTick -= samplesInBlock;
@@ -623,8 +719,42 @@ private:
         while (styleSamplesUntilTick <= 0) {
             playStyleTick(styleTickInBar, beats);
             styleTickInBar = (styleTickInBar + 1) % (beats * 2);
+            if (styleTickInBar == 0) applySectionAtBarBoundary();
+            if (!stylePlaying.load(std::memory_order_acquire)) break;
             styleSamplesUntilTick += samplesPerEighth;
         }
+    }
+    void applySectionAtBarBoundary() {
+        if (sectionAfterBar >= 0) {
+            styleSection.store(sectionAfterBar, std::memory_order_release);
+            sectionAfterBar = -1;
+        }
+        if (stopAfterBar) {
+            stopAfterBar = false;
+            stylePlaying.store(false, std::memory_order_release);
+            styleStopPending.store(true, std::memory_order_release);
+            endingCompleted.store(true, std::memory_order_release);
+        }
+        const int requested = pendingStyleSection.exchange(-1, std::memory_order_acq_rel);
+        if (requested < 0 || !stylePlaying.load(std::memory_order_acquire)) return;
+
+        const int current = styleSection.load(std::memory_order_relaxed);
+        if (requested >= 0 && requested <= 3 && current >= 0 && current <= 3 && requested != current) {
+            if (importedStyleActive.load(std::memory_order_acquire)) {
+                styleSection.store(requested, std::memory_order_release);
+                return;
+            }
+            sectionAfterBar = requested;
+            styleSection.store(Varranger::fillA + requested, std::memory_order_release);
+        } else {
+            styleSection.store(requested, std::memory_order_release);
+            prepareSectionExit(requested);
+        }
+    }
+    void prepareSectionExit(int section) {
+        const auto exit = Varranger::sectionExitAfterBar(section, mainVariation.load(std::memory_order_acquire));
+        sectionAfterBar = exit.nextSection;
+        stopAfterBar = exit.stop;
     }
     void playStyleTick(int tick, int beatsPerBar) {
         if (activeStyle != nullptr) {
@@ -737,7 +867,9 @@ private:
     static constexpr size_t midiQueueCapacity = 1024;
     juce::Label title, subtitle, deviceLabel, audioLabel, noteLabel, chordStatus, styleStatus, audioStatus, soundfontStatus, styleFileStatus, styleMixerTitle;
     juce::ComboBox inputs, meter, stemType;
-    juce::TextButton scan, connect, audioSettings, soundfontButton, styleFileButton, panic, styleStart, variation, songSave, songLoad;
+    juce::TextButton scan, connect, audioSettings, soundfontButton, styleFileButton, panic, styleStart, fillButton, breakButton, songSave, songLoad;
+    std::array<juce::TextButton, 4> variationButtons;
+    std::array<juce::TextButton, 3> introButtons, endingButtons;
     juce::TextButton stemImport, stemExport;
     juce::TextEditor songName;
     juce::Slider tempo;
@@ -757,9 +889,14 @@ private:
     std::atomic<double> styleBpm{100.0};
     std::atomic<int> styleBeatsPerBar{4};
     std::atomic<int> styleRoot{-1}, styleSection{0};
+    std::atomic<int> mainVariation{Varranger::variationA}, pendingStyleSection{-1};
+    std::atomic<bool> endingCompleted{false};
     std::atomic<bool> loadedStyleHasMainB{false};
+    std::atomic<bool> importedStyleActive{false};
     int styleSamplesUntilTick = 0, styleTickInBar = 0, lastBassNote = -1;
     bool styleWasPlaying = false;
+    int sectionAfterBar = -1;
+    bool stopAfterBar = false;
     int audioStyleSection = -1;
     std::uint32_t styleSectionStart = 0, styleSectionEnd = 0, styleCursorTick = 0;
     size_t importedEventIndex = 0;
