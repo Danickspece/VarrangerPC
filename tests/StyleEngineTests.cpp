@@ -6,8 +6,8 @@ int main() {
     const auto beatB = Varranger::basicStyleTick(4, 4);
     const auto waltzFirst = Varranger::basicStyleTick(0, 3);
     const auto waltzSecond = Varranger::basicStyleTick(2, 3);
-    const auto variationA = Varranger::basicStyleTick(3, 4, 0);
-    const auto variationB = Varranger::basicStyleTick(3, 4, 1);
+    const auto variationA = Varranger::basicStyleTick(7, 4, 0);
+    const auto variationB = Varranger::basicStyleTick(7, 4, 1);
     const auto waltzVariationB = Varranger::basicStyleTick(4, 3, 1);
     if (!beatA.kick || !beatB.kick || !beatA.bass || !beatB.chord) return EXIT_FAILURE;
     if (!waltzFirst.kick || !waltzSecond.chord || waltzSecond.kick) return EXIT_FAILURE;
