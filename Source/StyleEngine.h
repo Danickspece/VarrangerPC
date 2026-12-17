@@ -15,16 +15,24 @@ struct StyleTick {
     bool chord = false;
 };
 
-inline StyleTick basicStyleTick(int tickInBar, int beatsPerBar = 4) {
+inline StyleTick basicStyleTick(int tickInBar, int beatsPerBar = 4, int variation = 0) {
     const int ticksPerBar = beatsPerBar * 2;
     const int tick = ((tickInBar % ticksPerBar) + ticksPerBar) % ticksPerBar;
     const int beat = tick / 2;
     const bool fourFour = beatsPerBar == 4;
-    return {beat == 0 || (fourFour && beat == 2),
-            fourFour && (beat == 1 || beat == 3),
-            tick % 2 == 0,
-            tick % 2 == 0,
-            tick % 2 == 0};
+    if (variation == 0)
+        return {beat == 0 || (fourFour && beat == 2),
+                fourFour && (beat == 1 || beat == 3),
+                tick % 2 == 0,
+                tick % 2 == 0,
+                tick % 2 == 0};
+
+    // Variation B uses busier hats and a syncopated kick, with fewer bass/chord hits.
+    return {beat == 0 || (fourFour && beat == 2) || (fourFour && tick == 7),
+            (fourFour && (beat == 1 || beat == 3)) || (!fourFour && beat == 2),
+            true,
+            tick % 4 == 0,
+            tick % 4 == 0};
 }
 
 inline std::array<int, 3> chordVoicing(int rootPitchClass, bool minor, int inversion = 0) {

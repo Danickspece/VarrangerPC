@@ -16,7 +16,8 @@
 class VarrangerPC final : public juce::AudioAppComponent, private juce::MidiInputCallback, private juce::Timer {
 public:
     VarrangerPC() {
-        setSize(1000, 860);
+        // Leave room for the bottom status and panic controls on ordinary laptop displays.
+        setSize(1000, 960);
         setAudioChannels(0, 2);
         refreshMidiInputs();
         addAndMakeVisible(title); title.setText("VarrangerPC", juce::dontSendNotification); title.setFont(juce::FontOptions(32.0f, juce::Font::bold));
@@ -630,13 +631,9 @@ private:
             playImportedStyleTick();
             return;
         }
-        auto pattern = Varranger::basicStyleTick(tick, beatsPerBar);
         const int section = styleSection.load(std::memory_order_relaxed);
+        auto pattern = Varranger::basicStyleTick(tick, beatsPerBar, section);
         if (activeSynth == nullptr) return;
-        if (section == 1 && beatsPerBar == 4) {
-            if (tick == 6) pattern.kick = true;
-            if (tick == 14) pattern.snare = true;
-        }
 
         const float drumGain = getStylePartGain(9);
         if (pattern.kick && stylePartIsAudible(9)) tsf_channel_note_on(activeSynth, 9, 36, 0.88f * drumGain);
