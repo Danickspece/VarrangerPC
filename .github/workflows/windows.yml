@@ -21,7 +21,16 @@ jobs:
       - name: Configure
         run: cmake -S . -B build -A x64
       - name: Build
-        run: cmake --build build --config Release --parallel
+        shell: pwsh
+        run: |
+          cmake --build build --config Release --parallel 2>&1 | Tee-Object -FilePath build-log.txt
+          $buildExit = $LASTEXITCODE
+          if ($buildExit -ne 0) {
+            Get-Content build-log.txt | Select-String -Pattern 'error C[0-9]+|fatal error|error:' | Select-Object -Last 15 | ForEach-Object {
+              Write-Output "::error::$($_.Line)"
+            }
+          }
+          exit $buildExit
       - name: Run automated tests
         run: ctest --test-dir build -C Release --output-on-failure
       - name: Package installer
