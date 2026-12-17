@@ -11,6 +11,7 @@
 # User-provided sound banks (keep samples out of the source repository)
 *.sf2
 *.sf3
+/GeneralUser_GS_1.44-SoftSynth/
 
 # Python prototype / tooling caches
 __pycache__/
