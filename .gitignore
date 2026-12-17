@@ -8,6 +8,10 @@
 /VarrangerPC-Windows-x64/
 /VarrangerPC-Windows-x64.zip
 
+# User-provided sound banks (keep samples out of the source repository)
+*.sf2
+*.sf3
+
 # Python prototype / tooling caches
 __pycache__/
 *.py[cod]
