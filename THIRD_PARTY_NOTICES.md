@@ -11,3 +11,7 @@ JUCE declara sus módulos dual-licensed bajo AGPLv3 y una licencia comercial. Va
 Se integra TinySoundFont desde el commit `a3621a19c6504885cd9583e6e26c35bc954fc8ec`, bajo licencia MIT. El encabezado y el texto completo de su licencia están en `ThirdParty/TinySoundFont/`. La biblioteca declara limitaciones de compatibilidad: no implementa moduladores de SoundFont 2 ni los envíos de chorus/reverb.
 
 El usuario selecciona su propio archivo `.sf2`. No se redistribuyen bancos de muestras, plugins, modelos ni contenido musical.
+
+## Windows Media Foundation
+
+En Windows se utiliza la API multimedia incluida con el sistema mediante JUCE para leer formatos de audio disponibles en el equipo, incluido MP3 cuando los componentes multimedia de Windows lo permiten. No se empaqueta un códec externo.

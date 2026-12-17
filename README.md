@@ -4,7 +4,7 @@ Arreglista virtual para Windows, en desarrollo. La aplicación está publicada b
 
 ## Estado actual
 
-La Fase 1 ya se instaló y se probó con un controlador M-VAVE y un SoundFont `.sf2`: el programa recibe notas, carga el banco y reproduce sonido. La salida específica de M-Track Solo/ASIO queda pendiente de probar cuando esté conectada. La Fase 2 comenzó con detección de acordes principales e inversiones y pruebas automáticas. TinySoundFont no implementa todos los moduladores ni chorus/reverb de SoundFont 2, así que algunos bancos pueden sonar distinto a su diseño original.
+La Fase 1 se instaló y el usuario confirmó que suena con un controlador M-VAVE y un SoundFont `.sf2`. La salida específica de M-Track Solo/ASIO queda pendiente de probar cuando esté conectada. La Fase 2 está en desarrollo: contiene reconocimiento de acordes, un acompañamiento original en 3/4 y 4/4, dos variaciones, tempo ajustable y mezcla de ocho partes. Hay un lector inicial de estilos SFF1/SFF2 que reproduce las secciones MIDI Main A/B con transposición básica; **no interpreta todavía CASM/NTT ni demuestra compatibilidad completa con estilos Yamaha**. La app guarda/restaura ajustes básicos y mezclas en archivos `.vpcsong`. El módulo inicial de stems acepta archivos ya separados, excluye voz y permite una transcripción heurística de batería a MIDI; la detección de tempo/notas necesita revisión manual y aún no hay editor piano-roll. Todo este código pendiente debe compilarse y probarse antes de aceptar las fases. TinySoundFont no implementa todos los moduladores ni chorus/reverb de SoundFont 2, así que algunos bancos pueden sonar distinto a su diseño original.
 
 ## Compilar en Windows
 

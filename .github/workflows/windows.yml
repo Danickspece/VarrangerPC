@@ -22,7 +22,7 @@ jobs:
         run: cmake -S . -B build -A x64
       - name: Build
         run: cmake --build build --config Release --parallel
-      - name: Run chord tests
+      - name: Run automated tests
         run: ctest --test-dir build -C Release --output-on-failure
       - name: Package installer
         uses: Minionguyjpro/Inno-Setup-Action@v1.2.7
