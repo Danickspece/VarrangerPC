@@ -49,7 +49,7 @@ inline ChordResult detectChord(const std::vector<int>& midiNotes) {
 
             const std::string suffix = shape.suffix;
             const bool wordSuffix = suffix == "m" || suffix == "dim" || suffix == "aug";
-            std::string name = noteNames[(size_t)root]
+            std::string name = std::string(noteNames[(size_t)root])
                 + (wordSuffix ? " " : "") + suffix;
             if (bassPc != root) name += "/" + std::string(noteNames[(size_t)bassPc]);
             return {name, root, bassPc};
