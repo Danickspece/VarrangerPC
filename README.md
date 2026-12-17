@@ -4,7 +4,7 @@ Arreglista virtual para Windows, en desarrollo. La aplicación está publicada b
 
 ## Estado actual
 
-El prototipo Python anterior verifica el WK-200 como entrada MIDI. La aplicación C++/JUCE de Fase 1 enumera entradas MIDI, permite conectar el teclado, muestra notas sostenidas, permite elegir dispositivo de audio y generar tonos de prueba. Incluye TinySoundFont para cargar un archivo `.sf2` elegido por el usuario. La reproducción MIDI y la salida con M-Track Solo aún requieren pruebas de escucha con el equipo conectado. TinySoundFont no implementa todos los moduladores ni chorus/reverb de SoundFont 2, por lo que esta primera versión es básica, no un sintetizador GM completo certificado.
+La Fase 1 ya se instaló y se probó con un controlador M-VAVE y un SoundFont `.sf2`: el programa recibe notas, carga el banco y reproduce sonido. La salida específica de M-Track Solo/ASIO queda pendiente de probar cuando esté conectada. La Fase 2 comenzó con detección de acordes principales e inversiones y pruebas automáticas. TinySoundFont no implementa todos los moduladores ni chorus/reverb de SoundFont 2, así que algunos bancos pueden sonar distinto a su diseño original.
 
 ## Compilar en Windows
 

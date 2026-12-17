@@ -6,6 +6,7 @@
 
 #define TSF_IMPLEMENTATION
 #include "tsf.h"
+#include "ChordDetector.h"
 
 class VarrangerPC final : public juce::AudioAppComponent, private juce::MidiInputCallback, private juce::Timer {
 public:
@@ -23,6 +24,7 @@ public:
         addAndMakeVisible(deviceLabel); deviceLabel.setText("Entrada MIDI", juce::dontSendNotification);
         addAndMakeVisible(audioLabel); audioLabel.setText("Audio: selecciona M-Track Solo en Windows como dispositivo de salida. Tono de prueba generado localmente.", juce::dontSendNotification);
         addAndMakeVisible(noteLabel); noteLabel.setText("Toca una tecla del WK-200", juce::dontSendNotification);
+        addAndMakeVisible(chordStatus); chordStatus.setText("Acorde detectado: —", juce::dontSendNotification);
         addAndMakeVisible(panic); panic.setButtonText("Pánico / Silenciar"); panic.onClick = [this] { requestPanic(); noteLabel.setText("Silenciado", juce::dontSendNotification); };
         addAndMakeVisible(audioStatus);
         addAndMakeVisible(soundfontStatus); soundfontStatus.setText("Instrumento de prueba · sin SoundFont cargado", juce::dontSendNotification);
@@ -91,7 +93,7 @@ public:
         auto r=getLocalBounds().reduced(48); title.setBounds(r.removeFromTop(54)); subtitle.setBounds(r.removeFromTop(36)); r.removeFromTop(20);
         deviceLabel.setBounds(r.removeFromTop(28)); auto row=r.removeFromTop(42); inputs.setBounds(row.removeFromLeft(340)); scan.setBounds(row.removeFromLeft(105).reduced(4)); connect.setBounds(row.removeFromLeft(115).reduced(4)); audioSettings.setBounds(row.removeFromLeft(105).reduced(4));
         r.removeFromTop(14); auto sfRow=r.removeFromTop(38); soundfontButton.setBounds(sfRow.removeFromLeft(200)); soundfontStatus.setBounds(sfRow);
-        r.removeFromTop(10); noteLabel.setBounds(r.removeFromTop(60)); audioStatus.setBounds(r.removeFromTop(30)); audioLabel.setBounds(r.removeFromTop(56)); panic.setBounds(r.removeFromTop(46).removeFromLeft(220));
+        r.removeFromTop(10); noteLabel.setBounds(r.removeFromTop(45)); chordStatus.setBounds(r.removeFromTop(36)); audioStatus.setBounds(r.removeFromTop(30)); audioLabel.setBounds(r.removeFromTop(50)); panic.setBounds(r.removeFromTop(46).removeFromLeft(220));
     }
 private:
     void refreshMidiInputs() {
@@ -204,14 +206,18 @@ private:
     }
     void timerCallback() override {
         juce::String activeNotes;
+        std::vector<int> heldNotes;
         for (int n = 0; n < 128; ++n) {
             if (held[(size_t)n].load(std::memory_order_relaxed)) {
+                heldNotes.push_back(n);
                 if (activeNotes.isNotEmpty()) activeNotes += "  ";
                 activeNotes += noteName(n);
             }
         }
         if (activeNotes.isNotEmpty()) noteLabel.setText("Notas detectadas: " + activeNotes, juce::dontSendNotification);
         else noteLabel.setText(input != nullptr ? "Conectado · toca una tecla" : "Toca una tecla del WK-200", juce::dontSendNotification);
+        const auto chord = Varranger::detectChord(heldNotes);
+        chordStatus.setText(chord ? "Acorde detectado: " + juce::String(chord.name) : "Acorde detectado: —", juce::dontSendNotification);
         auto* audio = deviceManager.getCurrentAudioDevice();
         audioStatus.setText(audio != nullptr ? "Salida de audio: " + audio->getName() : "Salida de audio: sin dispositivo activo · pulsa Audio...", juce::dontSendNotification);
         if (auto* retired = retiredSynth.exchange(nullptr, std::memory_order_acq_rel)) tsf_close(retired);
@@ -222,7 +228,7 @@ private:
     }
     struct MidiEvent { juce::uint8 status, data1, data2; };
     static constexpr size_t midiQueueCapacity = 1024;
-    juce::Label title, subtitle, deviceLabel, audioLabel, noteLabel, audioStatus, soundfontStatus;
+    juce::Label title, subtitle, deviceLabel, audioLabel, noteLabel, chordStatus, audioStatus, soundfontStatus;
     juce::ComboBox inputs;
     juce::TextButton scan, connect, audioSettings, soundfontButton, panic;
     std::unique_ptr<juce::MidiInput> input;
